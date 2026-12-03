@@ -1,2 +1,6 @@
 # Built bundles: keep byte-for-byte (no EOL conversion) and collapse in diffs.
 dist/** -text -diff linguist-generated=true
+
+# Sources are embedded in the source maps (sourcesContent); keep LF on every
+# OS so local and CI builds produce identical dist/ files.
+src/** text eol=lf
