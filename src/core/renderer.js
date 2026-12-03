@@ -1,6 +1,6 @@
 import { deg2rad, clamp, hexOr } from './utils.js';
 import { drawChart } from './chart-renderer.js';
-import { ICONS, SHAPE_PATHS } from './assets.js';
+import { ICONS, SHAPE_PATHS, SHAPE_LAYERS } from './assets.js';
 import { DEFAULT_FONT, GRADIENT_FALLBACKS } from './constants.js';
 
 // Module-level caches are shared across editors (same src renders once) but
@@ -295,12 +295,38 @@ function drawVectorShape(ctx, el, registry = {}) {
     drawPlaceholder(ctx, el, `Shape "${el.shape || ''}" unavailable`);
     return;
   }
-  const source = getPath(paths[el.shape]);
+  const matrix = new DOMMatrix().scale(el.w / 100, el.h / 100);
   const path = new Path2D();
   // Transform geometry before stroking to keep the border width in canvas pixels.
-  path.addPath(source, new DOMMatrix().scale(el.w / 100, el.h / 100));
+  path.addPath(getPath(paths[el.shape]), matrix);
   ctx.lineJoin = 'round';
-  fillAndStroke(ctx, el, path, 'evenodd');
+  const tonal = (registry.shapeLayers || SHAPE_LAYERS)[el.shape];
+  if (!tonal) {
+    fillAndStroke(ctx, el, path, 'evenodd');
+    return;
+  }
+  // Multi-tone shape: each layer is painted in the element fill at its own
+  // opacity (on top of the element opacity); the border follows the combined
+  // silhouette. Cropped artwork is clipped to the element box.
+  ctx.save();
+  if (tonal.clip) {
+    ctx.beginPath();
+    ctx.rect(0, 0, el.w, el.h);
+    ctx.clip();
+  }
+  if (el.fill !== 'none') {
+    const alpha = ctx.globalAlpha;
+    ctx.fillStyle = resolveFill(ctx, el.fill, el.w, el.h);
+    for (const [opacity, d, evenodd] of tonal.layers) {
+      const layer = new Path2D();
+      layer.addPath(getPath(d), matrix);
+      ctx.globalAlpha = alpha * opacity;
+      ctx.fill(layer, evenodd ? 'evenodd' : 'nonzero');
+    }
+    ctx.globalAlpha = alpha;
+  }
+  fillAndStroke(ctx, { ...el, fill: 'none' }, path);
+  ctx.restore();
 }
 
 // Primitives share the vector-shape pipeline; their geometry lives in

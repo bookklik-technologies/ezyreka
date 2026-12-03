@@ -6,7 +6,7 @@ Ezyreka is framework-agnostic — in React you mount it into a container and dri
 
 ```tsx
 import { useEffect, useRef } from 'react'
-import { Editor } from 'ezyreka'
+import { Editor } from '@bookklik/ezyreka'
 
 export function DesignEditor() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -72,11 +72,11 @@ useEffect(() => {
 ## React 19 / build setup
 
 ```bash
-npm install ezyreka
+npm install @bookklik/ezyreka
 ```
 
 ```ts
-import { Editor } from 'ezyreka' // resolves dist/ezyreka.esm.js + types
+import { Editor } from '@bookklik/ezyreka' // resolves dist/ezyreka.esm.js + types
 ```
 
 Next.js note: Ezyreka manipulates the DOM directly, so only mount it client-side (in a `"use client"` component, or inside `useEffect` as above).

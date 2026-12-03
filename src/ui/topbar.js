@@ -1,4 +1,4 @@
-import { el, uid } from '../core/utils.js';
+import { el, uid, escapeHtml } from '../core/utils.js';
 import { UI_ICONS, BRAND_LOGO } from '../core/assets.js';
 import { closeMenus } from './contextmenu.js';
 import { installSuiteTopbar, openSuiteMenu, bindSuiteMenu } from './suite-topbar.js';
@@ -35,7 +35,7 @@ export class Topbar {
     const ed = this.editor;
     this.root.innerHTML = `
       <div class="ez-brand"><span class="ez-logo">${BRAND_LOGO}</span><span class="ez-brand-name">Ezyreka</span></div>
-      <input aria-label="Design filename" class="ez-filename" value="${ed.fileName.replace(/"/g, '&quot;')}" spellcheck="false" />
+      <input aria-label="Design filename" class="ez-filename" value="${escapeHtml(ed.fileName)}" spellcheck="false" />
       <button class="ez-btn ez-btn-ghost" data-act="resize" title="Resize current canvas" aria-haspopup="dialog">Resize</button>
       <div class="ez-topbar-group">
         <button class="ez-icon-btn" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)">${UI_ICONS.undo}</button>
@@ -138,7 +138,7 @@ export class Topbar {
     for (const [action, method] of [['undo', 'canUndo'], ['redo', 'canRedo']]) {
       const button = this.root.querySelector('[data-act="' + action + '"]');
       // Custom history implementations are not required to expose capability queries.
-      if (button) button.disabled = typeof this.editor.history[method] === 'function' && !this.editor.history[method]();
+      if (button) button.disabled = !this.editor[method]();
     }
   }
 

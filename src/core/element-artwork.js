@@ -15,7 +15,12 @@ export const GEAR_PATH = Array.from({ length: 32 }, (_, i) => {
   return `${i ? 'L' : 'M'}${(12 + Math.cos(angle) * radius).toFixed(3)} ${(12 + Math.sin(angle) * radius).toFixed(3)}`;
 }).join(' ') + 'ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12Z';
 
-import { SS_SHAPE_PATHS } from './senangstart-shapes.js';
+import { SS_SHAPE_PATHS, SS_SHAPE_LAYERS } from './senangstart-shapes.js';
+
+// Multi-tone shapes: { layers: [[opacity, path, evenodd?], ...], clip? }.
+// Their SHAPE_PATHS entry is the combined silhouette (hit testing, strokes,
+// capability checks); the renderer paints the layers instead when present.
+export const SHAPE_LAYERS = { ...SS_SHAPE_LAYERS };
 
 export const SHAPE_PATHS = {
   // Primitives live here too, so their geometry has a single home shared by

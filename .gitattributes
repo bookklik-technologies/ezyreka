@@ -1,0 +1,2 @@
+# Built bundles: keep byte-for-byte (no EOL conversion) and collapse in diffs.
+dist/** -text -diff linguist-generated=true

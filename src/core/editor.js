@@ -22,6 +22,7 @@ import { renderPage, whenImagesReady, onImagesChanged, measureTextElement, fontS
 import { registerChartRenderer } from './chart-renderer.js';
 import { registerBackgroundPainter } from './renderer.js';
 import { SHAPE_PATHS, ICONS } from './assets.js';
+import { shapePreviewMarkup } from './senangstart-shapes.js';
 import { Interactions } from '../interactions.js';
 import { Topbar } from '../ui/topbar.js';
 import { Sidepanel } from '../ui/sidepanel.js';
@@ -236,8 +237,13 @@ export class Editor extends Emitter {
     return this.page.elements;
   }
 
+  /** True once destroy() has run; the instance must not be used afterwards. */
+  get destroyed() {
+    return this._destroyed === true;
+  }
+
   markDirty() {
-    if (this._raf) return;
+    if (this._raf || this._destroyed) return;
     this._raf = requestAnimationFrame(() => {
       this._raf = 0;
       this.render();
@@ -817,6 +823,16 @@ export class Editor extends Emitter {
     if (changed) this.commit();
   }
 
+  /** Whether an undo step is available (custom histories without canUndo() report true). */
+  canUndo() {
+    return typeof this.history?.canUndo === 'function' ? this.history.canUndo() : true;
+  }
+
+  /** Whether a redo step is available (custom histories without canRedo() report true). */
+  canRedo() {
+    return typeof this.history?.canRedo === 'function' ? this.history.canRedo() : true;
+  }
+
   undo() {
     if (this._editing) this.commitTextEdit();
     const snap = this.history.undo(deepClone(this.doc));
@@ -1012,9 +1028,27 @@ export class Editor extends Emitter {
         throw new Error('ezyreka: shapes need at least { label }');
       }
       const entry = { type: item.type || 'shape', label: item.label, props: item.props };
-      if (typeof item.path === 'string') {
+      if (Array.isArray(item.layers)) {
+        // Multi-tone shape: [{ path, opacity?, evenodd? }] layers painted in
+        // the element fill, optionally clipped to the element box.
+        const layers = item.layers.map((layer) => {
+          const opacity = layer?.opacity ?? 1;
+          if (typeof layer?.path !== 'string' || !(opacity > 0 && opacity <= 1)) {
+            throw new Error(`ezyreka: shape "${item.label}" layers need { path, opacity (0–1] }`);
+          }
+          return layer.evenodd ? [opacity, layer.path, 1] : [opacity, layer.path];
+        });
+        if (!layers.length) throw new Error(`ezyreka: shape "${item.label}" needs at least one layer`);
+        const name = item.shape || item.label.toLowerCase().replace(/\s+/g, '-');
+        const tonal = item.clip ? { clip: 1, layers } : { layers };
+        this.registry.shapeLayers[name] = tonal;
+        this.registry.shapePaths[name] = layers.map((layer) => layer[1]).join(' ');
+        entry.svg = item.svg || shapePreviewMarkup(null, tonal);
+        entry.props = item.props || { shape: name };
+      } else if (typeof item.path === 'string') {
         const name = item.shape || item.label.toLowerCase().replace(/\s+/g, '-');
         this.registry.shapePaths[name] = item.path;
+        delete this.registry.shapeLayers[name];
         entry.svg = item.svg ||
           `<path d="${item.path}" transform="translate(8 8) scale(.84)" fill-rule="evenodd" />`;
         entry.props = item.props || { shape: name };
@@ -1388,6 +1422,11 @@ export class Editor extends Emitter {
   }
 
   destroy() {
+    // Idempotent: hosts often call destroy() from several teardown paths.
+    if (this._destroyed) return;
+    // Let hosts and plugins persist state before anything is torn down.
+    if (this._listeners) this.emit('destroy', this);
+    this._destroyed = true;
     if (this._themeMedia) {
       this._themeMedia.removeEventListener?.('change', this._onSystemThemeChange);
       this._themeMedia = null;
@@ -1417,14 +1456,15 @@ export class Editor extends Emitter {
     this.viewport?.removeEventListener('scroll', this._onViewportScroll);
     if (this._viewportRaf) cancelAnimationFrame(this._viewportRaf);
     if (this._raf) cancelAnimationFrame(this._raf);
-    this._textEditorZoomOff?.();
-    this._textEditorZoomOff = null;
     // Shared chrome styles/fonts go away with the last destroyed editor.
     if (this._ownsChrome) {
       this._ownsChrome = false;
       releaseChrome();
     }
     if (this.container) {
+      for (const name of this._appliedVars || []) this.container.style.removeProperty(name);
+      this._appliedVars = [];
+      this.container.classList.remove('ez-dark');
       this.container.__ezyreka = null;
       this.container.classList.remove('ez-editor');
       this.container.removeAttribute('data-ezyreka-root');

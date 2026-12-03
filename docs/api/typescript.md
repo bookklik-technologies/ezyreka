@@ -3,7 +3,7 @@
 Ezyreka ships with TypeScript definitions at `types/index.d.ts` (the `types` field in `package.json`), so everything is typed out of the box.
 
 ```ts
-import { Editor, DesignDocument, EditorOptions } from 'ezyreka'
+import { Editor, DesignDocument, EditorOptions } from '@bookklik/ezyreka'
 
 const options: EditorOptions = {
   target: '#app',
@@ -35,13 +35,16 @@ editor.on('ready', () => {
 | `ImageSource` | Image provider contract |
 | `PanelDefinition` | Sidebar panel contract |
 | `HistoryLike` | Custom history strategy contract |
+| `EditorEventMap` / `EditorEventName` | Event names and their payload types |
+| `PluginDefinition` / `PluginEntry` / `PluginContext` | Plugin contracts |
 | `autoInit` | Programmatic auto-init of `data-ezr-editor` elements |
+| `getEditor` | Look up the editor mounted on a container |
 | `version` | Library version |
 
 ## Typing a custom history
 
 ```ts
-import type { HistoryLike } from 'ezyreka'
+import type { HistoryLike } from '@bookklik/ezyreka'
 
 const serverHistory: HistoryLike = {
   push(snapshot) { /* send to server */ },
@@ -58,7 +61,7 @@ new Editor({ target: '#app', history: serverHistory })
 ## Typing an image source
 
 ```ts
-import type { ImageSource } from 'ezyreka'
+import type { ImageSource } from '@bookklik/ezyreka'
 
 const provider: ImageSource = {
   id: 'brand',
@@ -72,7 +75,7 @@ const provider: ImageSource = {
 ## Typing a custom panel
 
 ```ts
-import type { PanelDefinition } from 'ezyreka'
+import type { PanelDefinition } from '@bookklik/ezyreka'
 
 const brandPanel: PanelDefinition = {
   id: 'brand',

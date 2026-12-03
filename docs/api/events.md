@@ -1,6 +1,6 @@
 # Events
 
-The editor emits events for every meaningful state change. Subscribe with `editor.on(event, cb)`; both `off(event, cb)` and the returned unsubscribe function remove handlers.
+The editor emits events for every meaningful state change. Subscribe with `editor.on(event, cb)` or `editor.once(event, cb)`; both `off(event, cb)` and the returned unsubscribe function remove handlers. Subscribe to `'*'` to receive every event as `(event, payload)`. In TypeScript, `EditorEventMap` types each payload.
 
 ```js
 const off = editor.on('ready', () => console.log('ready'))
@@ -22,7 +22,7 @@ editor.on('ready', () => {
 Fires on every design mutation — element edits, pages, backgrounds, history operations.
 
 ```js
-editor.on('change', (doc) => {
+editor.on('change', ({ doc, selection }) => {
   localStorage.setItem('design', JSON.stringify(editor.getJSON()))
 })
 ```
@@ -105,5 +105,15 @@ Fires when the UI theme changes.
 ```js
 editor.on('theme', (theme) => {
   syncHostAppTheme(theme)
+})
+```
+
+## `destroy`
+
+Fires at the start of `destroy()`, before any teardown, so you can persist state. Fires only once per editor.
+
+```js
+editor.on('destroy', () => {
+  localStorage.setItem('design', JSON.stringify(editor.getJSON()))
 })
 ```

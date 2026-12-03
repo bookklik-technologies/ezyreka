@@ -3,7 +3,7 @@
 The `Editor` class is the single entry point to Ezyreka. Every editor owns its own asset registries and event emitter.
 
 ```js
-import { Editor } from 'ezyreka' // ESM
+import { Editor } from '@bookklik/ezyreka' // ESM
 // const { Editor } = Ezyreka // UMD global
 
 const editor = new Editor({
@@ -25,6 +25,8 @@ See [Editor options](/guide/editor-options) for the constructor options.
 | `pageIndex` | `number` | Current page index |
 | `uploads` | `{ id, src, name }[]` | Uploads library entries |
 | `doc` | `DesignDocument` | Current design document |
+| `container` | `HTMLElement` | The element the editor is mounted in |
+| `destroyed` | `boolean` | `true` once `destroy()` has run |
 
 ## Documents
 
@@ -86,9 +88,11 @@ See [Editor options](/guide/editor-options) for the constructor options.
 | --- | --- |
 | `undo()` | Undo |
 | `redo()` | Redo |
+| `canUndo()` | Whether an undo step is available |
+| `canRedo()` | Whether a redo step is available |
 | `commit()` | Push a commit (for live-preview flows) |
 
-A custom history strategy can be injected via the `history` option — anything implementing `push`/`undo`/`redo`/`reset`.
+A custom history strategy can be injected via the `history` option — anything implementing `push`/`undo`/`redo`/`reset`. Strategies without `canUndo()`/`canRedo()` report both as available.
 
 ## Export
 
@@ -107,9 +111,27 @@ A custom history strategy can be injected via the `history` option — anything 
 | `toggleTheme()` | Toggle light/dark |
 | `addUpload(file)` | Register an image file; returns a data URL promise |
 | `openFilePicker()` | Open the image upload dialog |
-| `destroy()` | Remove the editor and release listeners |
+| `destroy()` | Remove the editor and release listeners; emits `destroy` first and is safe to call twice |
 | `on(event, cb)` | Subscribe to an event; returns an unsubscribe function |
+| `once(event, cb)` | Subscribe for a single emission; returns an unsubscribe function |
 | `off(event, cb)` | Unsubscribe |
+
+## Module helpers
+
+Besides `Editor`, the package exports two helpers (also on the UMD `Ezyreka` global):
+
+| Export | Description |
+| --- | --- |
+| `getEditor(target)` | The live editor mounted on an element or selector, or `null` |
+| `autoInit(root?)` | Mount editors on `[data-ezr-editor]` elements inside `root` (default `document`); returns the new editors |
+
+```js
+import { autoInit, getEditor } from '@bookklik/ezyreka'
+
+container.innerHTML = '<div data-ezr-editor data-ezr-theme="dark"></div>'
+autoInit(container)
+getEditor(container.firstElementChild)?.addText({ text: 'Hi' })
+```
 
 ## Registration APIs
 

@@ -11,7 +11,7 @@ canvas engine, initialized **programmatically** with JavaScript or
 
 No frameworks. No runtime dependencies. One script tag.
 
-![Ezyreka preview](ezyreka-preview.png)
+![Ezyreka preview](https://raw.githubusercontent.com/bookklik-technologies/ezyreka/main/ezyreka-preview.png)
 
 ## Features
 
@@ -51,7 +51,12 @@ npm install @bookklik/ezyreka
 
 ```js
 import { Editor } from '@bookklik/ezyreka';
+
+const editor = new Editor({ target: '#app', width: 1080, height: 1080 });
 ```
+
+Importing the package also mounts any `data-ezr-editor` containers already on
+the page. TypeScript definitions ship with the package.
 
 ### Programmatic
 
@@ -71,25 +76,63 @@ editor.on('ready', () => {
 });
 ```
 
+### Persisting and restoring
+
+```js
+editor.on('change', () => save(editor.getJSON()));
+editor.loadJSON(savedDoc);        // or pass `initialDoc` to the constructor
+await editor.exportImage('png');  // resolves with a data URL
+editor.destroy();                 // releases listeners and DOM
+```
+
+### Extending
+
+Plugins register element types, chart types, renderers, sidebar panels, image
+sources and assets through an isolated, instance-scoped context that is torn
+down automatically on `destroy()`:
+
+```js
+const stickers = {
+  id: 'stickers',
+  version: '1.0.0',
+  apiVersion: 1,
+  setup(ctx) {
+    ctx.registerPanel({ id: 'stickers', label: 'Stickers', render(el) { el.textContent = 'Hi'; } });
+  }
+};
+
+new Editor({ target: '#app', plugins: [stickers] });
+```
+
+See [Plugins](https://bookklik-technologies.github.io/ezyreka/advanced/plugins)
+and [Extensibility](https://bookklik-technologies.github.io/ezyreka/advanced/extensibility).
+
 ## Examples
 
-Plain HTML, React and Vue integrations in the [examples folder](examples/README.md)
-— or run the dev server (`npm run dev` → `http://localhost:8080/examples/`).
+Four self-contained HTML examples (declarative, programmatic, events, and an
+advanced community-plugin example)
+live in the [examples folder](examples/README.md). React and Vue integrations
+are documented in the [docs](https://bookklik-technologies.github.io/ezyreka/examples/).
 
 ## Development
 
 ```bash
 npm install
-npm run build   # build dist/ (ESM + UMD, minified)
-npm run dev     # watch + dev server at http://localhost:8080/examples/
-npm test        # unit + DOM tests (node + jsdom)
+npm run build     # typecheck + build dist/ (ESM, CJS, UMD; minified)
+npm run dev       # watch + in-memory dev server: http://localhost:8080/examples/declarative.html
+npm test          # unit + DOM tests (node + jsdom)
+npm run check     # typecheck + tests + build (also runs before publish)
 npm run docs:dev  # documentation dev server
 ```
 
-## Status
+Commit the rebuilt `dist/` with source changes; CI fails when it is stale.
+See the [changelog](CHANGELOG.md) for release notes.
+
+## Browser support
 
 Runs in modern evergreen browsers (Chrome, Edge, Firefox, Safari) using HTML5
 canvas 2D, `Path2D`, `ResizeObserver`, `contenteditable` and pointer events.
+Node.js is only needed for building and testing (Node 18+).
 
 ## License
 

@@ -152,13 +152,13 @@ Older documents with an `iconStyle` field keep loading; the field is ignored.
 
 ## Vector shapes
 
-`type: 'shape'` elements reference the built-in vector library plus the bundled [SenangStart Shapes](https://bookklik-technologies.github.io/senangstart-shapes/guide/getting-started.html) pack (`ss-` prefixed ids, 177 silhouettes):
+`type: 'shape'` elements reference the built-in vector library plus the bundled [SenangStart Shapes](https://bookklik-technologies.github.io/senangstart-shapes/guide/getting-started.html) pack (`ss-` prefixed ids, 223 shapes, 46 of them multi-tone):
 
 ```js
 editor.addElement({ type: 'shape', shape: 'speech-bubble', x: 100, y: 400, w: 260, h: 160 })
 ```
 
-Vector shapes support fill, stroke, resizing and the same transforms as the basic shapes. Add your own via [`registerShapes()`](/advanced/customization#shapes).
+Vector shapes support fill, stroke, resizing and the same transforms as the basic shapes. Multi-tone (tonal) shapes paint every layer in the element's fill colour at its own opacity. Add your own via [`registerShapes()`](/advanced/customization#shapes).
 
 ## Creating a custom element
 

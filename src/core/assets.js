@@ -1,7 +1,7 @@
 import { EXTRA_SHAPES, GEAR_PATH, SHAPE_PATHS } from './element-artwork.js';
 import { SS_SHAPES } from './senangstart-shapes.js';
 import { SS_ICON_PATHS } from './senangstart-icons.js';
-export { SHAPE_PATHS } from './element-artwork.js';
+export { SHAPE_PATHS, SHAPE_LAYERS } from './element-artwork.js';
 
 // Official Ezyreka brand mark — keep in sync with the repository's icon.svg
 // (viewBox normalized and gradient id namespaced so multiple editors on one

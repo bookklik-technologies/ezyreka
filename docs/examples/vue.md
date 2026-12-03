@@ -7,7 +7,7 @@ Ezyreka is framework-agnostic — in Vue you mount it into a container and drive
 ```vue
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { Editor } from 'ezyreka'
+import { Editor } from '@bookklik/ezyreka'
 
 const container = ref(null)
 let editor = null
@@ -61,7 +61,7 @@ onMounted(() => {
 ```js
 // useEzyreka.js
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { Editor } from 'ezyreka'
+import { Editor } from '@bookklik/ezyreka'
 
 export function useEzyreka(options = {}) {
   const container = ref(null)

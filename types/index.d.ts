@@ -177,6 +177,34 @@ export interface EditorOptions {
   ui?: boolean | Partial<Record<'topbar' | 'sidepanel' | 'toolbar' | 'contextMenu' | 'pagesBar', false | (new (editor: Editor) => unknown)>>;
 }
 
+/** One layer of a multi-tone shape, painted in the element fill. */
+export interface ShapeLayer {
+  /** 0–100 viewBox path data. */
+  path: string;
+  /** Layer opacity in (0, 1]; multiplies the element opacity. Default 1. */
+  opacity?: number;
+  /** Use the even-odd fill rule for this layer. */
+  evenodd?: boolean;
+}
+
+/** An Elements-panel entry passed to registerShapes(). */
+export interface ShapeDefinition {
+  label: string;
+  /** Element type to create; defaults to 'shape'. */
+  type?: string;
+  props?: Partial<DesignElement>;
+  /** Panel preview markup (0–100 viewBox); derived from the geometry when omitted. */
+  svg?: string;
+  /** Single filled 0–100 viewBox path. */
+  path?: string;
+  /** Multi-tone geometry: layers of one color at different opacities. */
+  layers?: ShapeLayer[];
+  /** With `layers`: crop the artwork to the element box. */
+  clip?: boolean;
+  /** Shape id saved in documents; defaults to the kebab-cased label. */
+  shape?: string;
+}
+
 export interface ImageSource {
   id: string;
   label?: string;
@@ -258,7 +286,7 @@ export interface PluginContext {
   registerTemplates(templates: EditorTemplate | EditorTemplate[]): void;
   registerFont(name: string, opts?: { google?: string | boolean }): string;
   registerIcons(icons: Record<string, string | { solid: string; outline?: string }>): void;
-  registerShapes(shapes: { label: string; type?: string; props?: Partial<DesignElement>; svg?: string; path?: string; shape?: string } | { label: string; type?: string; props?: Partial<DesignElement>; svg?: string; path?: string; shape?: string }[]): void;
+  registerShapes(shapes: ShapeDefinition | ShapeDefinition[]): void;
   registerImage(image: string | { src: string; name?: string }): { id: string; src: string; name: string };
   registerTheme(name: string, vars: Record<string, string>): string;
   /** Adds an image source provider; duplicate provider ids are rejected. */
@@ -286,8 +314,37 @@ export interface PluginEntry {
   options?: any;
 }
 
+/** Payloads for the events emitted by an editor. */
+export interface EditorEventMap {
+  /** Fired once, in a microtask after construction. */
+  ready: Editor;
+  /** Fired after every committed document change (including undo/redo and loads). */
+  change: { doc: DesignDocument; selection: DesignElement[] };
+  selection: DesignElement[];
+  zoom: number;
+  /** Index of the now-active page. */
+  page: number;
+  upload: { id: string; src: string; name: string }[];
+  export: { format: 'png' | 'jpeg'; scale: number; pages?: number; blobs?: Blob[] };
+  /** File name of the downloaded JSON document. */
+  save: string;
+  rename: string;
+  /** The raw theme selection ('light', 'dark', 'system' or a custom name). */
+  theme: string;
+  /** Fired at the start of destroy(), before any teardown. */
+  destroy: Editor;
+}
+
+export type EditorEventName = keyof EditorEventMap;
+
 export class Editor {
   constructor(options: EditorOptions);
+  /** The container element the editor is mounted in. */
+  readonly container: HTMLElement;
+  /** True once destroy() has run. */
+  readonly destroyed: boolean;
+  /** The active history strategy (built-in or injected via `history`). */
+  history: HistoryLike;
   fileName: string;
   zoom: number;
   /** The raw theme selection, including 'system' and custom names. */
@@ -300,16 +357,28 @@ export class Editor {
   uploads: { id: string; src: string; name: string }[];
   doc: DesignDocument;
 
+  /** Subscribes to an event; returns an unsubscribe function. */
+  on<K extends EditorEventName>(event: K, handler: (payload: EditorEventMap[K]) => void): () => void;
+  /** Wildcard listener receiving every event. */
+  on(event: '*', handler: (event: string, payload: unknown) => void): () => void;
   on(event: string, handler: (payload: any) => void): () => void;
-  off(event: string, handler: (payload: any) => void): void;
+  /** Subscribes for a single emission; returns an unsubscribe function. */
+  once<K extends EditorEventName>(event: K, handler: (payload: EditorEventMap[K]) => void): () => void;
+  once(event: string, handler: (payload: any) => void): () => void;
+  off<K extends EditorEventName>(event: K, handler: (payload: EditorEventMap[K]) => void): void;
+  off(event: string, handler: (...args: any[]) => void): void;
 
   getJSON(): DesignDocument;
   loadJSON(doc: DesignDocument): void;
   applyTemplate(tpl: EditorTemplate): void;
 
+  /** The active page. */
+  getPage(): DesignPage;
   getElements(): DesignElement[];
   getSelected(): DesignElement[];
-  select(ids: string[]): void;
+  /** Replaces the selection; `silent` skips the selection event and redraw. */
+  select(ids: string[], opts?: { silent?: boolean }): void;
+  toggleSelect(id: string): void;
   selectAll(): void;
   clearSelection(): void;
 
@@ -343,9 +412,16 @@ export class Editor {
 
   undo(): void;
   redo(): void;
+  canUndo(): boolean;
+  canRedo(): boolean;
+  /** Pushes a history snapshot and emits `change`; call after mutating elements directly. */
   commit(): void;
+  /** Schedules a redraw on the next animation frame. */
+  markDirty(): void;
 
   exportImage(format?: 'png' | 'jpeg', opts?: { scale?: number; transparent?: boolean; pageIndex?: number }): Promise<string>;
+  /** Opens a file dialog and resolves with the chosen image file (or null). */
+  pickImageFile(): Promise<File | null>;
   /** Renders and downloads every page. Resolves after all downloads finish; throws if a page cannot be exported. */
   exportAllPages(format?: 'png' | 'jpeg', opts?: { scale?: number }): Promise<Blob[]>;
   downloadJSON(): void;
@@ -364,7 +440,7 @@ export class Editor {
   /** Registers icons as 24×24 viewBox stroke path data: `{ name: 'M…' }` or `{ name: { solid: 'M…', outline: 'M…' } }` (the outline path wins when both are given). */
   registerIcons(icons: Record<string, string | { solid: string; outline?: string }>): void;
   /** Registers Elements-panel entries; `path` is 0–100 viewBox geometry rendered as a vector shape. */
-  registerShapes(shapes: { label: string; type?: string; props?: Partial<DesignElement>; svg?: string; path?: string; shape?: string } | { label: string; type?: string; props?: Partial<DesignElement>; svg?: string; path?: string; shape?: string }[]): void;
+  registerShapes(shapes: ShapeDefinition | ShapeDefinition[]): void;
 
   // Customization: extend rendering, panels and image sources.
   /** Overrides or adds the canvas renderer for an element type: fn(ctx, el, registry). */
@@ -376,7 +452,7 @@ export class Editor {
   /** Overrides or adds the painter for a chart type: fn(ctx, chart, series, plotBox, font, bounds). */
   registerChartRenderer(type: string, renderer: (ctx: CanvasRenderingContext2D, chart: ChartConfig, series: ChartSeries[], plotBox: { x: number; y: number; w: number; h: number }, font: number, bounds: { w: number; h: number; top: number; bottom: number }) => void): void;
   /** Registers a brand-new chart type from a preset ({ type, label, group, kind, circular, multiSeries, validate }) plus an optional painter. */
-  registerChartType(preset: { type: string; label: string; group?: string; kind?: string; circular?: boolean; multiSeries?: boolean; horizontal?: boolean; validate?: (chart: ChartConfig) => void }, renderFn?: Parameters<Editor['registerChartRenderer']>[1]): void;
+  registerChartType(preset: { type: string; label: string; group?: string; kind?: string; circular?: boolean; multiSeries?: boolean; horizontal?: boolean; validate?: (chart: ChartConfig) => void }, renderFn?: Parameters<Editor['registerChartRenderer']>[1]): ChartPreset;
   /** Replaces this editor's color swatches; entries are hex strings or { label, colors } groups. */
   registerPalette(palette: PaletteEntry[]): void;
   /** Registers a named theme from CSS custom properties, usable via setTheme(). */
@@ -392,6 +468,14 @@ export class Editor {
 }
 
 export declare const version: string;
-export declare function autoInit(): void;
-declare const Ezyreka: { Editor: typeof Editor; version: typeof version; autoInit: typeof autoInit };
+/**
+ * Mounts an editor on every `[data-ezr-editor]` element inside `root`
+ * (default: document), skipping already-mounted containers. Runs
+ * automatically on load; call it again after inserting new containers.
+ * Returns the editors created by this call.
+ */
+export declare function autoInit(root?: ParentNode | Element): Editor[];
+/** Returns the live editor mounted on a container (element or selector), or null. */
+export declare function getEditor(target: string | Element): Editor | null;
+declare const Ezyreka: { Editor: typeof Editor; version: typeof version; autoInit: typeof autoInit; getEditor: typeof getEditor };
 export default Ezyreka;

@@ -95,5 +95,8 @@ With the UMD bundle, any element carrying `data-ezr-editor` becomes an editor on
 | `data-ezr-width` | Initial page width |
 | `data-ezr-height` | Initial page height |
 | `data-ezr-name` | File name |
+| `data-ezr-theme` | `light`, `dark` or `system` |
 
 Size the container with CSS — the editor UI fills it.
+
+Containers added after page load are not picked up automatically. Call `autoInit(root)` after inserting them, and use `getEditor(element)` to reach the mounted instance. A container that fails to initialize logs an error without stopping the others.

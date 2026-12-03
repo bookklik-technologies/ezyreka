@@ -8,6 +8,7 @@ import {
   SHAPES,
   ICONS,
   SHAPE_PATHS,
+  SHAPE_LAYERS,
   GOOGLE_FONT_FAMILIES,
   TEMPLATES
 } from './assets.js';
@@ -27,6 +28,7 @@ export function createRegistry(options = {}) {
     shapes: [...SHAPES],
     icons: { ...ICONS },
     shapePaths: { ...SHAPE_PATHS },
+    shapeLayers: { ...SHAPE_LAYERS },
     // Per-instance renderer overrides, consulted by renderer.js before the
     // module-level registries.
     elementRenderers: {},

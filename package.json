@@ -1,6 +1,6 @@
 {
   "name": "@bookklik/ezyreka",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Embeddable, dependency-free JavaScript library for adding a Canva-style design editor to web apps, with JS API and data-ezr-editor auto-init.",
   "author": "a-hakim",
   "main": "dist/ezyreka.umd.js",
@@ -13,8 +13,10 @@
     ".": {
       "types": "./types/index.d.ts",
       "import": "./dist/ezyreka.esm.js",
-      "require": "./dist/ezyreka.cjs"
+      "require": "./dist/ezyreka.cjs",
+      "default": "./dist/ezyreka.esm.js"
     },
+    "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -25,9 +27,10 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "prepublishOnly": "npm test && npm run build",
-    "test": "node tests/smoke.test.mjs && node tests/charts.test.mjs && node tests/registry.test.mjs && node tests/extensibility.test.mjs && node tests/plugins.test.mjs && node tests/platform.test.mjs && node tests/dom.test.mjs && node tests/audit.test.mjs && node tests/icons.test.mjs",
-    "typecheck": "tsc -p tsconfig.types.json"
+    "prepublishOnly": "npm run check",
+    "test": "node tests/smoke.test.mjs && node tests/charts.test.mjs && node tests/registry.test.mjs && node tests/extensibility.test.mjs && node tests/plugins.test.mjs && node tests/platform.test.mjs && node tests/dom.test.mjs && node tests/audit.test.mjs && node tests/icons.test.mjs && node tests/lifecycle.test.mjs && node tests/shapes.test.mjs",
+    "typecheck": "tsc -p tsconfig.types.json",
+    "check": "npm run typecheck && npm test && node scripts/build.js"
   },
   "engines": {
     "node": ">=18"
@@ -45,9 +48,12 @@
     "dist",
     "types",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "devDependencies": {
+    "@bookklik/senangstart-icons": "^1.0.17",
+    "@bookklik/senangstart-shapes": "^0.1.3",
     "esbuild": "^0.25.12",
     "jsdom": "^25.0.0",
     "typescript": "^5.9.3",
@@ -67,8 +73,5 @@
     "esbuild": "$esbuild",
     "source-map-js": "1.2.2"
   },
-  "dependencies": {
-    "@bookklik/senangstart-icons": "^1.0.17",
-    "@bookklik/senangstart-shapes": "^0.1.1"
-  }
+  "sideEffects": true
 }

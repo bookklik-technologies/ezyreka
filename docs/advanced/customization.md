@@ -72,7 +72,21 @@ editor.registerShapes([
 ])
 ```
 
-The Elements panel also ships the **SenangStart Shapes** pack — 177 curated silhouettes (stars, florals, ribbons, tiles, arrows, …) from [`@bookklik/senangstart-shapes`](https://bookklik-technologies.github.io/senangstart-shapes/guide/getting-started). Their ids are prefixed `ss-` so custom registrations can never replace their geometry.
+Multi-tone shapes use `layers` instead of `path`. Every layer is painted in the element's fill colour at its own opacity, and a border follows the combined outline. Set `clip: true` to crop artwork that extends past the 0–100 box:
+
+```js
+editor.registerShapes([
+  {
+    label: 'Target',
+    layers: [
+      { path: 'M0 50A50 50 0 1 1 100 50A50 50 0 1 1 0 50Z', opacity: 0.3 },
+      { path: 'M25 50A25 25 0 1 1 75 50A25 25 0 1 1 25 50Z' }
+    ]
+  }
+])
+```
+
+The Elements panel also ships the **SenangStart Shapes** pack — 223 curated shapes (stars, florals, ribbons, tiles, arrows, …) from [`@bookklik/senangstart-shapes`](https://bookklik-technologies.github.io/senangstart-shapes/guide/getting-started), including 46 multi-tone (tonal) shapes. Their ids are prefixed `ss-` so custom registrations can never replace their geometry.
 
 
 Each entry may also include:
@@ -82,7 +96,9 @@ Each entry may also include:
 | `type` | Target element type (defaults to `shape`) |
 | `props` | Extra element props (fill, stroke…) applied on insert |
 | `svg` | Explicit preview SVG instead of a generated one |
-| `shape` | Reference an existing named shape |
+| `shape` | Shape id saved in documents (defaults to the kebab-cased label); without geometry, references an existing named shape |
+| `layers` | Multi-tone geometry: `[{ path, opacity?, evenodd? }]` in paint order |
+| `clip` | With `layers`, crop the artwork to the element box |
 
 Registered shapes render on the canvas through the same per-editor registry, so they are saved, exported and previewed like the built-ins.
 
